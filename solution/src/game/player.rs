@@ -1,18 +1,21 @@
-use std::io::{Lines,StdinLock};
+use std::io::{Lines, StdinLock};
 
-
-use super::types::{Player, Anfield, Symbol, Piece};
+use super::types::{Anfield, Piece, Player, Symbol};
 
 impl Player {
     pub fn new() -> Self {
         let symbol = Symbol::new(' ');
-        let piece = Piece { row: 0, column: 0, shape: Vec::new()};
+        let piece = Piece {
+            row: 0,
+            column: 0,
+            shape: Vec::new(),
+        };
 
         Self {
             name: String::new(),
             symbol,
             piece,
-            score: 0
+            score: 0,
         }
     }
 
@@ -25,7 +28,7 @@ impl Player {
             name: String::new(),
             symbol,
             piece: Piece::new(self.piece.row, self.piece.column, &self.piece.shape),
-            score: 0
+            score: 0,
         }
     }
 
@@ -34,11 +37,14 @@ impl Player {
             if let Some(opt) = lines.next() {
                 match opt {
                     Ok(line) => {
-                        self.name = if line.contains("p1") {"p1".to_string()} else {"p2".to_string()};
-                        self.symbol = Symbol::new(if line.contains("p1") {'@'} else {'$'});
-
-                    },
-                    Err(error) => {}
+                        self.name = if line.contains("p1") {
+                            "p1".to_string()
+                        } else {
+                            "p2".to_string()
+                        };
+                        self.symbol = Symbol::new(if line.contains("p1") { '@' } else { '$' });
+                    }
+                    Err(_) => {}
                 }
             }
         }
@@ -48,20 +54,27 @@ impl Player {
         if let Some(opt) = lines.next() {
             match opt {
                 Ok(line) => {
-                    let parts = line.replace(":", "").replace("Piece ", "").split_whitespace().map(|elem| elem.parse().unwrap()).collect::<Vec<usize>>();
+                    let parts = line
+                        .replace(":", "")
+                        .replace("Piece ", "")
+                        .split_whitespace()
+                        .map(|elem| elem.parse().unwrap())
+                        .collect::<Vec<usize>>();
                     self.piece.shape = [].to_vec();
                     for _ in 0..parts[1] {
                         if let Some(Ok(line)) = lines.next() {
                             let mut vec = Vec::new();
-                            line.replace("\n", "").chars().for_each(|ch| vec.push(ch as u8));
+                            line.replace("\n", "")
+                                .chars()
+                                .for_each(|ch| vec.push(ch as u8));
                             self.piece.shape.push(vec);
                         }
                     }
-                    
+
                     self.piece.row = parts[1];
                     self.piece.column = parts[0];
-                },
-                Err(_) => {},
+                }
+                Err(_) => {}
             }
         }
     }
@@ -73,7 +86,7 @@ impl Player {
                 let i = x + r;
                 let j = y + c;
                 if i >= anfield.row || j >= anfield.column {
-                    return false
+                    return false;
                 }
                 let anfield_value = anfield.shape[i][j];
                 let piece_value = self.piece.shape[r][c];
@@ -89,91 +102,71 @@ impl Player {
         overlap == 1
     }
 
-    // pub fn locate_ennemy(&self, anfield: &Anfield) -> Vec<(usize, usize)> {
-    //     let mut positions = Vec::new();
-    //     for x in 0..anfield.row {
-    //         for y in 0..anfield.column {
-    //             let cell = anfield.shape[x][y];
-    //             if cell != b'.' && cell != self.symbol.actual && cell != self.symbol.last {
-    //                 positions.push((x, y));
-    //             }
-    //         }
-    //     }
-    //     positions
-    // }
-
     pub fn locate_ennemy(&self, anfield: &Anfield) -> Vec<(usize, usize)> {
         let symbol = &self.symbol;
-        anfield.shape.iter().enumerate()
-            .flat_map(|(x, row)| row.iter().enumerate()
-                .filter(move |&(y, &cell)| cell != b'.' && cell != symbol.actual && cell != symbol.last)
-                .map(move |(y, _)| (x, y)))
+        anfield
+            .shape
+            .iter()
+            .enumerate()
+            .flat_map(|(x, row)| {
+                row.iter()
+                    .enumerate()
+                    .filter(move |&(_, &cell)| {
+                        cell != b'.' && cell != symbol.actual && cell != symbol.last
+                    })
+                    .map(move |(y, _)| (x, y))
+            })
             .collect()
     }
-    
 
     fn is_preferred(&self, coord: (u32, u32), anfield: &Anfield) -> bool {
         let (x, y) = coord;
-        if x > 0 && (anfield.shape[(x - 1) as usize][y as usize] == self.symbol.actual || anfield.shape[(x - 1) as usize][y as usize] == self.symbol.last) {
+        if x > 0
+            && (anfield.shape[(x - 1) as usize][y as usize] == self.symbol.actual
+                || anfield.shape[(x - 1) as usize][y as usize] == self.symbol.last)
+        {
             return false;
         }
-        if y > 0 && (anfield.shape[x as usize][(y - 1) as usize] == self.symbol.actual || anfield.shape[x as usize][(y - 1) as usize] == self.symbol.last) {
+        if y > 0
+            && (anfield.shape[x as usize][(y - 1) as usize] == self.symbol.actual
+                || anfield.shape[x as usize][(y - 1) as usize] == self.symbol.last)
+        {
             return false;
         }
-        if x < (anfield.row as u32) - 1 && (anfield.shape[(x + 1) as usize][y as usize] == self.symbol.actual || anfield.shape[(x + 1) as usize][y as usize] == self.symbol.last) {
+        if x < (anfield.row as u32) - 1
+            && (anfield.shape[(x + 1) as usize][y as usize] == self.symbol.actual
+                || anfield.shape[(x + 1) as usize][y as usize] == self.symbol.last)
+        {
             return false;
         }
-        if y < (anfield.column as u32) - 1 && (anfield.shape[x as usize][(y + 1) as usize] == self.symbol.actual || anfield.shape[x as usize][(y + 1) as usize] == self.symbol.last) {
+        if y < (anfield.column as u32) - 1
+            && (anfield.shape[x as usize][(y + 1) as usize] == self.symbol.actual
+                || anfield.shape[x as usize][(y + 1) as usize] == self.symbol.last)
+        {
             return false;
         }
         true
     }
 
-    // pub fn get_possible_moves(&self, anfield: &Anfield) -> Vec<(u32, u32)>{
-    //     let mut possible_moves = Vec::new();
-
-    //     for x in 0..anfield.row {
-    //         for y in 0..anfield.column {
-    //             if self.can_place_piece(anfield, x, y) {
-    //                 possible_moves.push((x as u32, y as u32));
-    //             }
-    //         }
-    //     }
-    //     possible_moves
-    // }
-
     pub fn get_possible_moves(&self, anfield: &Anfield) -> Vec<(u32, u32)> {
         let mut mvs: Vec<(u32, u32)> = (0..anfield.row)
             .flat_map(|x| {
-                (0..anfield.column)
-                    .filter_map(move |y| {
-                        if self.can_place_piece(anfield, x, y) {
-                            Some((x as u32, y as u32))
-                        } else {
-                            None
-                        }
-                    })
+                (0..anfield.column).filter_map(move |y| {
+                    if self.can_place_piece(anfield, x, y) {
+                        Some((x as u32, y as u32))
+                    } else {
+                        None
+                    }
+                })
             })
             .collect();
-    
+
         if self.symbol.actual == b'$' {
             mvs.reverse();
         }
         mvs
     }
-    
-    
 
-
-    // pub fn place_piece(&self, anfield: &mut Anfield, x: usize, y: usize) {
-    //     for r in 0..self.piece.row {
-    //         for c in 0..self.piece.column {
-    //             if self.piece.shape[r][c] != '.' as u8 {
-    //                 anfield.shape[x + r][y + c] = self.symbol.actual;
-    //             }
-    //         }
-    //     }
-    // }
     pub fn place_piece(&self, anfield: &mut Anfield, x: usize, y: usize) {
         self.piece.shape.iter().enumerate().for_each(|(r, row)| {
             row.iter().enumerate().for_each(|(c, &cell)| {
@@ -183,9 +176,13 @@ impl Player {
             });
         });
     }
-    
 
-    fn get_closest_move(&self, possible_moves: &Vec<(u32, u32)>, enemy_positions: &[(usize, usize)], anfield: &Anfield) -> (u32, u32) {
+    fn get_closest_move(
+        &self,
+        possible_moves: &Vec<(u32, u32)>,
+        enemy_positions: &[(usize, usize)],
+        anfield: &Anfield,
+    ) -> (u32, u32) {
         let mut best_move = possible_moves[0];
 
         for &coord in possible_moves.iter() {
@@ -202,20 +199,26 @@ impl Player {
         best_move
     }
 
-
-
-
     pub fn next_move(&self, anfield: &mut Anfield) -> (u32, u32) {
         let mut best_value = i32::MIN;
         let possible_moves = self.get_possible_moves(anfield);
         if possible_moves.len() == 0 {
-           return (0, 0);
+            return (0, 0);
         }
-        let mut best_move = self.get_closest_move(&possible_moves, &self.locate_ennemy(anfield), anfield);
+        let mut best_move =
+            self.get_closest_move(&possible_moves, &self.locate_ennemy(anfield), anfield);
         for (x, y) in &possible_moves {
             let mut new_anfield = anfield.clone();
             self.place_piece(&mut new_anfield, *x as usize, *y as usize);
-            let move_value = alpha_beta(&mut new_anfield, 1, i32::MIN, i32::MAX, false, self, &self.opponent());
+            let move_value = alpha_beta(
+                &mut new_anfield,
+                1,
+                i32::MIN,
+                i32::MAX,
+                false,
+                self,
+                &self.opponent(),
+            );
             if move_value >= best_value {
                 best_value = move_value;
                 best_move = (*y as u32, *x as u32);
@@ -224,18 +227,15 @@ impl Player {
         best_move
     }
 
-
-    pub fn play(&self, anfield: &mut Anfield){
-        let coord= self.next_move(anfield);
-        println!("{} {}",coord.0,coord.1);
+    pub fn play(&self, anfield: &mut Anfield) {
+        let coord = self.next_move(anfield);
+        println!("{} {}", coord.0, coord.1);
     }
-
-
-
 }
 
 fn min_distance_to_enemy(enemy_positions: &[(usize, usize)], target: (u32, u32)) -> f32 {
-    enemy_positions.iter()
+    enemy_positions
+        .iter()
         .map(|&enemy_pos| distance(target, (enemy_pos.0 as u32, enemy_pos.1 as u32)))
         .min_by(|a, b| a.partial_cmp(b).unwrap())
         .unwrap()
@@ -257,13 +257,12 @@ impl Symbol {
         }
         let (actual, last) = match piece {
             '@' => ('@' as u8, 'a' as u8),
-            _ => ('$' as u8, 's' as u8)
+            _ => ('$' as u8, 's' as u8),
         };
 
-        Self { actual, last}
+        Self { actual, last }
     }
 }
-
 
 fn evaluate(anfield: &Anfield, player: &Player, opponent: &Player) -> i32 {
     let mut player_score = 0;
@@ -279,7 +278,6 @@ fn evaluate(anfield: &Anfield, player: &Player, opponent: &Player) -> i32 {
     }
     player_score - opponent_score
 }
-
 
 fn alpha_beta(
     anfield: &mut Anfield,
@@ -299,7 +297,15 @@ fn alpha_beta(
         let possible_moves = player.get_possible_moves(anfield);
         for (x, y) in possible_moves {
             player.place_piece(anfield, x as usize, y as usize);
-            max_eval = max_eval.max(alpha_beta(anfield, depth - 1, alpha, beta, false, player, opponent));
+            max_eval = max_eval.max(alpha_beta(
+                anfield,
+                depth - 1,
+                alpha,
+                beta,
+                false,
+                player,
+                opponent,
+            ));
             alpha = alpha.max(max_eval);
             if max_eval >= beta {
                 break;
@@ -311,7 +317,15 @@ fn alpha_beta(
         let possible_moves = opponent.get_possible_moves(anfield);
         for (x, y) in possible_moves {
             opponent.place_piece(anfield, x as usize, y as usize);
-            min_eval = min_eval.min(alpha_beta(anfield, depth - 1, alpha, beta, true, player, opponent));
+            min_eval = min_eval.min(alpha_beta(
+                anfield,
+                depth - 1,
+                alpha,
+                beta,
+                true,
+                player,
+                opponent,
+            ));
             beta = beta.min(min_eval);
             if min_eval <= alpha {
                 break;
@@ -321,15 +335,13 @@ fn alpha_beta(
     }
 }
 
-
 impl Piece {
-    pub fn new(row: usize, column: usize, shape: &Vec<Vec<u8>>) -> Self { // might need to read the line here
+    pub fn new(row: usize, column: usize, shape: &Vec<Vec<u8>>) -> Self {
+        // might need to read the line here
         Self {
             row,
             column,
-            shape: shape.to_vec()
+            shape: shape.to_vec(),
         }
     }
 }
-
-
